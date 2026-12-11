@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DE interview practice</title>
+<meta name="description" content="Practice SQL, Python and pipeline design questions for data engineering interviews, graded in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+/* VOICE: a focused training tool, calm and exact, like a lab notebook that grades you.
+   IDEA: a lab bench: problem card on the left of the bench, a live console under the editor.
+   PICTURE: the editor and its result grid are the picture; the verdict strip is the one loud thing.
+   COLOUR and TYPE: oxford blue band, white panels, magenta for verdicts; Red Hat Display, Text and Mono.
+   LAYOUT: blue header band with stats, sidebar list plus main bench; stacks below 900px. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#ffffff,#0e1a3a);--ink:light-dark(#141a2b,#e7ebf5);--mute:light-dark(#5b6478,#9aa5c0);
+ --line:light-dark(#dfe3ec,#22305a);--band:#0b1f4b;--bandInk:#ffffff;--acc:#e0115f;--accSoft:light-dark(#fde4ee,#3a0f24);
+ --pri:light-dark(#0b1f4b,#2f4f9e);--ok:light-dark(#0f7a4a,#5fd39c);--okSoft:light-dark(#e2f5ec,#0f2e22);--code:light-dark(#f7f8fb,#0a1430)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+code,pre,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:14px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:var(--bandInk);padding:18px max(3vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(24px,3vw,34px)}
+header .sub{color:#b9c6e6;font-size:15px;margin-top:4px}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat b{display:block;font:700 26px/1 "Red Hat Display",sans-serif}
+.stat span{font-size:13px;color:#b9c6e6}
+.tabs{display:flex;gap:4px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.tabs a{color:#cfd8ef;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600}
+.tabs a.on{background:var(--bg);color:var(--ink)}
+.eng{margin-left:auto;display:flex;gap:10px;font-size:13px;color:#b9c6e6;padding-bottom:8px;flex-wrap:wrap}
+.eng i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7a86a6;margin-right:6px;font-style:normal}
+.eng .ready i{background:#5fd39c}.eng .busy i{background:#f5c04a}.eng .bad i{background:var(--acc)}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:20px max(3vw,16px) 48px;max-width:1500px;margin:0 auto}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;font-size:13px;min-height:34px}
+.chip.on{background:var(--band);color:#fff;border-color:var(--band)}
+.grp{font:600 13px "Red Hat Text";color:var(--mute);margin:14px 6px 4px}
+.item{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:9px 8px;border-radius:8px;font-size:14.5px;min-height:44px}
+.item:hover{background:var(--code)}.item.on{background:var(--accSoft)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.dot.tried{border-color:#f5c04a}.dot.solved{background:var(--ok);border-color:var(--ok)}
+.diff{font-size:12px;color:var(--mute)}
+main{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.phead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.phead h2{font-size:clamp(22px,2.4vw,30px);margin-right:auto}
+.tag{font-size:12.5px;border-radius:6px;padding:3px 8px;background:var(--code);border:1px solid var(--line)}
+.tag.d-Easy{color:var(--ok)}.tag.d-Medium{color:#b7791f}.tag.d-Hard{color:var(--acc)}
+.prompt{max-width:78ch}.prompt p{margin:.6em 0}.prompt ul,.prompt ol{padding-left:1.3em}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;padding:6px 0}
+.tbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:6px}
+.tbl h4{margin:4px 0;font:600 14px "Red Hat Mono"}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:8px;max-height:360px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-family:"Red Hat Mono",monospace}
+th{background:var(--code);position:sticky;top:0;font-weight:500;color:var(--mute)}
+td.n{text-align:right}td.null{color:var(--mute);font-style:italic}
+.editor{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.editor textarea{width:100%;min-height:260px;border:0;padding:12px;background:var(--code);color:var(--ink);font:14px/1.5 "Red Hat Mono",monospace;resize:vertical}
+.CodeMirror{height:auto;min-height:260px;font:14px/1.5 "Red Hat Mono",monospace;background:var(--code);color:var(--ink)}
+.CodeMirror-scroll{min-height:260px}
+.CodeMirror-gutters{background:var(--code);border-right:1px solid var(--line)}
+.CodeMirror-cursor{border-left-color:var(--ink)}
+.cm-s-default .cm-keyword{color:light-dark(#0b3fa8,#8fb4ff);font-weight:500}
+.cm-s-default .cm-string{color:light-dark(#a3114d,#ff8fb8)}.cm-s-default .cm-number{color:light-dark(#0f7a4a,#5fd39c)}
+.cm-s-default .cm-comment{color:var(--mute)}.cm-s-default .cm-def,.cm-s-default .cm-builtin{color:light-dark(#6b2fb3,#c6a5ff)}
+.cm-s-default .cm-variable,.cm-s-default .cm-variable-2,.cm-s-default .cm-property{color:var(--ink)}
+.CodeMirror-selected{background:light-dark(#d6e0f5,#243a70)!important}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.sub{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.kbd{font-size:12.5px;color:var(--mute);margin-left:auto}
+.verdict{border-radius:10px;padding:14px 16px;font-weight:600;font-size:17px;margin-bottom:12px}
+.verdict.ok{background:var(--okSoft);color:var(--ok)}.verdict.no{background:var(--accSoft);color:var(--acc)}
+.verdict small{display:block;font-weight:400;font-size:14px;color:var(--ink);margin-top:4px}
+.err{white-space:pre-wrap;color:var(--acc);background:var(--accSoft);padding:12px;border-radius:8px;margin:0}
+.out h3{font-size:16px;margin:12px 0 6px}
+.hint{border-left:3px solid var(--acc);padding:6px 12px;margin:8px 0;background:var(--code);border-radius:0 8px 8px 0}
+.muted{color:var(--mute);font-size:14px}
+.sec{margin-top:16px}.sec label{font-weight:600;display:block;margin-bottom:6px}
+.sec textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--code);color:var(--ink);font:15px/1.5 "Red Hat Text";resize:vertical}
+.model{margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--okSoft)}
+.rub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.rub button{min-width:44px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.rub button.on{background:var(--band);color:#fff}
+.prog table td,.prog table th{white-space:normal}
+.meter{height:8px;background:var(--code);border-radius:4px;overflow:hidden;min-width:80px}.meter>div{height:100%;background:var(--ok)}
+.qtopics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:12px 0}
+.qt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;cursor:pointer}
+.qt input{width:18px;height:18px;accent-color:var(--band)}.qt small{display:block;color:var(--mute);font-size:12.5px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:12px 14px;margin:8px 0;min-height:48px;font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--band)}.opt b{font-family:"Red Hat Mono";margin-right:10px;color:var(--mute)}
+.opt.right{background:var(--okSoft);border-color:var(--ok)}.opt.wrong{background:var(--accSoft);border-color:var(--acc)}.opt:disabled{cursor:default}
+.qq{font:600 clamp(19px,2vw,23px)/1.35 "Red Hat Display";margin:10px 0 6px}
+.qbar{height:6px;background:var(--code);border-radius:3px;overflow:hidden;margin-top:12px}.qbar>div{height:100%;background:var(--acc)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}aside{position:static;max-height:none}.eng{margin-left:0;width:100%}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.card{padding:16px}.kbd{display:none}.stats{gap:14px}.stat b{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){.verdict{animation:pop .25s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div><h1>Data engineering interview practice</h1><div class="sub">SQL, Python and pipeline problems that run and grade in your browser</div></div>
+  <div class="stats">
+   <div class="stat"><b id="sSolved">0/0</b><span>solved</span></div>
+   <div class="stat"><b id="sFirst">–</b><span>first-try rate</span></div>
+   <div class="stat"><b id="sQuiz">–</b><span>quiz accuracy</span></div>
+   <div class="stat"><b id="sAtt">0</b><span>submissions</span></div>
+  </div>
+ </div>
+ <nav class="tabs">
+  <a href="#" id="tPractice" class="on">Practice</a>
+  <a href="#quiz" id="tQuiz">Quiz</a>
+  <a href="#progress" id="tProgress">Progress</a>
+  <div class="eng"><span id="eSql" class="busy"><i></i>SQL engine loading</span><span id="ePy"><i></i>Python loads when you open a Python problem</span><span id="eSave" class="ready"><i></i>Progress saved in this browser</span></div>
+ </nav>
+</header>
+<div id="diag" hidden style="margin:12px max(3vw,16px) 0;padding:12px 14px;border-radius:10px;background:var(--accSoft);font-size:14px"><b>Engine diagnostics</b> <button class="chip" id="diagCopy" style="margin-left:8px">Copy</button><pre id="diagLog" class="mono" style="white-space:pre-wrap;margin:8px 0 0;font-size:12.5px"></pre></div>
+<div class="wrap" id="practice">
+ <aside>
+  <div class="filters" id="filters"></div>
+  <div id="list"></div>
+ </aside>
+ <main id="bench"><div class="card empty">Loading problems…</div></main>
+</div>
+<div class="wrap" id="quizv" hidden style="grid-template-columns:1fr"><main id="quiz" style="max-width:860px;width:100%;margin:0 auto"></main></div>
+<div class="wrap" id="progress" hidden style="grid-template-columns:1fr"><main id="prog" class="prog"></main></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script id="problems" type="application/json">__PROBLEMS__</script>
+<script id="quizdata" type="application/json">__QUIZ__</script>
+<script>
+{
+
+/* ---------- diagnostics ---------- */
+const T0 = performance.now(), dlog = [];
+function diag(msg){ dlog.push(`[${((performance.now() - T0) / 1000).toFixed(1)}s] ${msg}`); const el = document.getElementById('diagLog'); if (el) el.textContent = dlog.join('\n'); }
+function showDiag(){ document.getElementById('diag').hidden = false; }
+document.addEventListener('securitypolicyviolation', e => { diag(`BLOCKED by security policy: ${e.violatedDirective} ${e.blockedURI}`); showDiag(); });
+window.addEventListener('error', e => { diag('error: ' + (e.message || (e.target && (e.target.src || e.target.href)) || 'unknown')); }, true);
+window.addEventListener('unhandledrejection', e => { diag('unhandled: ' + String(e.reason && (e.reason.message || e.reason)).slice(0, 300)); });
+diag('page started; WebAssembly available: ' + (typeof WebAssembly === 'object'));
+try { new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0])); diag('WebAssembly compile test: OK'); } catch (e) { diag('WebAssembly compile test FAILED: ' + e.message); showDiag(); }
+document.getElementById('diagCopy').onclick = () => navigator.clipboard.writeText(dlog.join('\n')).catch(() => {});
+
+const P = JSON.parse(document.getElementById('problems').textContent);
+const byId = Object.fromEntries(P.map(p => [p.id, p]));
+const QZ = JSON.parse(document.getElementById('quizdata').textContent);
+const qById = Object.fromEntries(QZ.map(q => [q.id, q]));
+const TOPIC = __TOPICS__;
+const GROUPS = [
+ ['SQL', p => p.lang === 'sql' && !p.kind && !p.topics.some(t => /^(PIPE|MOD)/.test(t))],
+ ['Pipelines and modeling', p => p.lang === 'sql' && p.topics.some(t => /^(PIPE|MOD)/.test(t))],
+ ['Debug and review', p => p.kind === 'debug'],
+ ['Python and pandas', p => p.lang === 'python'],
+ ['Pipeline design', p => p.lang === 'design']];
+const FILTERS = [['all','All'],['sql','SQL'],['python','Python'],['design','Design'],['open','Unsolved']];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = { get(k, d){ try { const v = localStorage.getItem('deprep.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set(k, v){ try { localStorage.setItem('deprep.' + k, JSON.stringify(v)); } catch {} } };
+
+/* ---------- attempts store ---------- */
+let attempts = ls.get('attempts', []);
+function solvedSet(){ return new Set(attempts.filter(a => a.correct && byId[a.pid]).map(a => a.pid)); }
+function triedSet(){ return new Set(attempts.map(a => a.pid)); }
+async function saveAttempt(a){
+ attempts.push(a); ls.set('attempts', attempts); renderStats(); renderList();
+}
+function setEng(id, cls, text){ const el = document.getElementById(id); el.className = cls; el.innerHTML = '<i></i>' + esc(text); }
+function renderStats(){
+ const s = solvedSet();
+ $('#sSolved').textContent = s.size + '/' + P.length;
+ const firstByP = {}; for (const a of attempts) if (byId[a.pid] && !(a.pid in firstByP)) firstByP[a.pid] = a.correct;
+ const qa = attempts.filter(a => a.lang === 'quiz');
+ $('#sQuiz').textContent = qa.length ? Math.round(100 * qa.filter(a => a.correct).length / qa.length) + '%' : '–';
+ const k = Object.keys(firstByP);
+ $('#sFirst').textContent = k.length ? Math.round(100 * k.filter(x => firstByP[x]).length / k.length) + '%' : '–';
+ $('#sAtt').textContent = attempts.length;
+}
+
+/* ---------- sidebar ---------- */
+let filter = ls.get('filter', 'all'), cur = null;
+function renderList(){
+ $('#filters').innerHTML = FILTERS.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+ const s = solvedSet(), t = triedSet();
+ const keep = p => filter === 'all' || (filter === 'open' ? !s.has(p.id) : p.lang === filter);
+ $('#list').innerHTML = GROUPS.map(([g, fn]) => {
+  const items = P.filter(fn).filter(keep);
+  if (!items.length) return '';
+  return `<div class="grp">${g}</div>` + items.map(p => `<button class="item ${cur && cur.id === p.id ? 'on' : ''}" data-p="${p.id}">
+   <span class="dot ${s.has(p.id) ? 'solved' : t.has(p.id) ? 'tried' : ''}" aria-label="${s.has(p.id) ? 'solved' : t.has(p.id) ? 'attempted' : 'not attempted'}"></span>
+   <span>${esc(p.title)}</span><span class="diff">${p.difficulty}</span></button>`).join('');
+ }).join('') || '<div class="empty">Nothing here. Nice work.</div>';
+}
+$('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; ls.set('filter', filter); renderList(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) location.hash = b.dataset.p; });
+
+/* ---------- SQL (DuckDB-WASM from jsDelivr) ---------- */
+let duck = null, duckReady = null;
+const startSql = () => duckReady ||= (async () => {
+ const slow = setTimeout(() => { if (!duck) { setEng('eSql', 'busy', 'SQL engine still loading, see diagnostics below'); diag('sql: still not ready after 60s'); showDiag(); } }, 60000);
+ try {
+  diag('sql: loading duckdb module'); setEng('eSql', 'busy', 'SQL engine loading');
+  const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm');
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const wurl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], {type: 'text/javascript'}));
+  const worker = new Worker(wurl);
+  worker.addEventListener('error', e => { diag('sql worker error: ' + (e.message || 'unknown')); showDiag(); });
+  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
+  diag('sql: downloading engine');
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(wurl);
+  await db.open({query: {castBigIntToDouble: true, castDecimalToDouble: true}});
+  duck = db; diag('sql: ready'); setEng('eSql', 'ready', 'SQL engine ready');
+  return db;
+ } catch (e) { diag('sql failed: ' + (e.message || e)); showDiag(); setEng('eSql', 'bad', 'SQL engine failed: ' + String(e.message || e).split('\n')[0].slice(0, 80)); throw e; }
+ finally { clearTimeout(slow); }
+})();
+function splitSql(s){
+ const out = []; let cur = '', q = null;
+ for (let i = 0; i < s.length; i++) {
+  const c = s[i];
+  if (q) { cur += c; if (c === q) q = null; continue; }
+  if (c === "'" || c === '"') { q = c; cur += c; continue; }
+  if (c === '-' && s[i + 1] === '-') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j - 1; continue; }
+  if (c === '/' && s[i + 1] === '*') { const j = s.indexOf('*/', i + 2); i = j < 0 ? s.length : j + 1; continue; }
+  if (c === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+  cur += c;
+ }
+ if (cur.trim()) out.push(cur.trim());
+ return out;
+}
+function nv(v, t){
+ if (v == null) return null;
+ if (/^Date/.test(t)) { const d = v instanceof Date ? v : new Date(Number(v)); return isNaN(d) ? String(v) : d.toISOString().slice(0, 10); }
+ if (/^Timestamp/.test(t)) { let n = v instanceof Date ? v.getTime() : Number(v); if (Math.abs(n) > 1e14) n /= 1000; return new Date(n).toISOString().slice(0, 19).replace('T', ' '); }
+ if (typeof v === 'bigint') return Number(v);
+ if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : String(v);
+ if (typeof v === 'boolean' || typeof v === 'string') return v;
+ if (v instanceof Date) return v.toISOString();
+ try { return JSON.stringify(v.toJSON ? v.toJSON() : v, (k, x) => typeof x === 'bigint' ? Number(x) : x); } catch { return String(v); }
+}
+function arrowToRows(tbl){
+ const f = tbl.schema.fields, cols = f.map(x => x.name), types = f.map(x => String(x.type));
+ const rows = [];
+ for (let r = 0; r < tbl.numRows; r++) rows.push(f.map((x, i) => nv(tbl.getChildAt(i).get(r), types[i])));
+ return {cols, rows};
+}
+async function sqlRun(p, code, times){
+ const db = await startSql();
+ const c = await db.connect();
+ try {
+  const tv = await c.query("SELECT table_name, 'TABLE' AS k FROM duckdb_tables() WHERE database_name = 'memory' UNION ALL SELECT view_name, 'VIEW' FROM duckdb_views() WHERE NOT internal AND database_name = 'memory'");
+  for (const [n, k] of arrowToRows(tv).rows) await c.query(`DROP ${k} IF EXISTS "${String(n).replace(/"/g, '""')}" CASCADE`);
+  for (const st of splitSql(p.setup)) await c.query(st);
+  const stmts = splitSql(code);
+  if (!stmts.length) throw new Error('Nothing to run yet. Write a query first.');
+  let last = null;
+  for (let k = 0; k < times; k++) for (const st of stmts) last = await c.query(st);
+  if (p.check) { const out = []; for (const q of p.check) out.push(arrowToRows(await c.query(q))); return {sets: out}; }
+  return {sets: [arrowToRows(last)]};
+ } finally { await c.close(); }
+}
+
+/* ---------- Pyodide ---------- */
+let pyReady = null;
+const PYH = `
+import json, math, datetime, sys
+def _norm(v):
+    if v is None or isinstance(v, (bool, int, str)): return v
+    if isinstance(v, float): return None if math.isnan(v) else round(v, 4)
+    if isinstance(v, (datetime.date, datetime.datetime)): return v.isoformat()
+    if isinstance(v, dict): return {str(k): _norm(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)): return [_norm(x) for x in v]
+    if isinstance(v, (set, frozenset)): return sorted((_norm(x) for x in v), key=lambda z: json.dumps(z, sort_keys=True, default=str))
+    if 'pandas' in sys.modules:
+        import pandas as pd
+        if isinstance(v, pd.DataFrame):
+            d = v.reset_index(drop=True)
+            return {"__df__": True, "cols": [str(c) for c in d.columns], "rows": [[_norm(x.item() if hasattr(x, 'item') else x) for x in r] for r in d.astype(object).where(d.notna(), None).values.tolist()]}
+        if isinstance(v, pd.Series): return _norm(v.tolist())
+    if hasattr(v, 'item'):
+        try: return _norm(v.item())
+        except Exception: pass
+    if hasattr(v, '__iter__') and not isinstance(v, (str, bytes)): return [_norm(x) for x in v]
+    return repr(v)
+def _run(setup, code, call):
+    ns = {"__name__": "__main__"}
+    exec(setup, ns)
+    exec(code, ns)
+    if 'solve' not in ns: raise NameError("Define a function called solve")
+    return json.dumps(_norm(eval(call, ns)), sort_keys=True)
+`;
+function loadPy(){
+ if (pyReady) return pyReady;
+ setEng('ePy', 'busy', 'Python loading (about 12 MB the first time)');
+ pyReady = new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js';
+  diag('loading pyodide.js');
+  s.onload = async () => { try {
+    diag('pyodide.js loaded; starting runtime');
+    const py = await loadPyodide({indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/', stdout: x => diag('py: ' + x), stderr: x => diag('py err: ' + x)});
+    diag('runtime started');
+    await py.runPythonAsync(PYH); setEng('ePy', 'ready', 'Python ready'); res(py);
+   } catch (e) { diag('runtime failed: ' + (e.message || e)); showDiag(); setEng('ePy', 'bad', 'Python failed to load'); rej(e); } };
+  s.onerror = () => { diag('pyodide.js failed to load'); showDiag(); setEng('ePy', 'bad', 'Python failed to load'); rej(new Error('Could not load Pyodide')); };
+  document.head.appendChild(s);
+ });
+ return pyReady;
+}
+async function pyRun(p, code){
+ const py = await loadPy();
+ if (p.packages) { setEng('ePy', 'busy', 'Loading ' + p.packages.join(', ')); await py.loadPackage(p.packages); setEng('ePy', 'ready', 'Python ready'); }
+ const outLines = []; py.setStdout({batched: s => outLines.push(s)});
+ try {
+  const j = py.globals.get('_run')(p.setup, code, p.call);
+  return {value: JSON.parse(j), stdout: outLines.join('\n')};
+ } catch (e) {
+  const m = String(e.message || e); const lines = m.split('\n');
+  const i = lines.findIndex(l => l.includes('File "<string>"') || l.includes('File "<exec>"'));
+  throw Object.assign(new Error(i >= 0 ? lines.slice(i).join('\n') : lines.slice(-6).join('\n')), {stdout: outLines.join('\n')});
+ }
+}
+const canon = (v, unordered) => JSON.stringify(unordered && Array.isArray(v) ? [...v].map(x => JSON.stringify(x)).sort() : v);
+
+/* ---------- rendering helpers ---------- */
+function gridHtml(set, max = 200){
+ if (!set) return '';
+ if (!set.cols.length) return '<p class="muted">Statement ran. No rows returned.</p>';
+ const rows = set.rows.slice(0, max);
+ return `<div class="grid"><table><thead><tr>${set.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+  rows.map(r => `<tr>${r.map(v => v === null ? '<td class="null">NULL</td>' : `<td class="${typeof v === 'number' ? 'n' : ''}">${esc(typeof v === 'boolean' ? String(v) : v)}</td>`).join('')}</tr>`).join('')
+ }</tbody></table></div><p class="muted">${set.rows.length} row${set.rows.length === 1 ? '' : 's'}${set.rows.length > max ? `, first ${max} shown` : ''}</p>`;
+}
+function pyValueHtml(v){
+ if (v && v.__df__) return gridHtml({cols: v.cols, rows: v.rows});
+ return `<pre class="mono" style="background:var(--code);padding:12px;border-radius:8px;margin:0">${esc(JSON.stringify(v, null, 2))}</pre>`;
+}
+
+/* ---------- bench ---------- */
+let ed = null, sess = {}, refCache = {};
+function getSess(id){ return sess[id] ||= {start: Date.now(), tries: 0, hints: 0, sol: false}; }
+function makeEditor(host, value, mode){
+ host.innerHTML = '';
+ if (window.CodeMirror) {
+  const cm = CodeMirror(host, {value, mode: mode === 'sql' ? 'text/x-sql' : 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity,
+   extraKeys: {Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    '), 'Ctrl-Enter': () => act('run'), 'Cmd-Enter': () => act('run'), 'Shift-Ctrl-Enter': () => act('submit'), 'Shift-Cmd-Enter': () => act('submit')}});
+  return {get: () => cm.getValue(), set: v => cm.setValue(v), on: f => cm.on('change', f)};
+ }
+ const ta = document.createElement('textarea'); ta.value = value; ta.spellcheck = false; host.appendChild(ta);
+ ta.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); act(e.shiftKey ? 'submit' : 'run'); } });
+ return {get: () => ta.value, set: v => { ta.value = v; }, on: f => ta.addEventListener('input', f)};
+}
+function topicTags(p){ return p.topics.map(t => `<span class="tag" title="${esc(TOPIC[t] || '')}">${esc(t)} · ${esc(TOPIC[t] || '')}</span>`).join(''); }
+
+function openProblem(id){
+ const p = byId[id] || P[0]; cur = p; renderList(); getSess(p.id);
+ $('#bench').onclick = null;
+ if (p.lang === 'design') return openDesign(p);
+ const s = sess[p.id];
+ $('#bench').innerHTML = `
+ <section class="card">
+  <div class="phead"><h2>${esc(p.title)}</h2><span class="tag d-${p.difficulty}">${p.difficulty}</span>${p.kind === 'debug' ? '<span class="tag">Find the bug</span>' : ''}</div>
+  <div class="phead" style="margin-top:8px">${topicTags(p)}</div>
+  <div class="prompt">${p.prompt}</div>
+  ${p.lang === 'sql' ? `<details id="tdet" open><summary>Tables</summary><div class="tbls" id="tbls"></div></details>`
+   : `<details><summary>Input data</summary><pre class="mono" style="background:var(--code);padding:12px;border-radius:8px">${esc(p.setup)}</pre><p class="muted">Your function is called as <code>${esc(p.call)}</code>.</p></details>`}
+ </section>
+ <section class="card">
+  <div class="editor" id="ed"></div>
+  <div class="bar">
+   <button class="btn pri" id="bRun">Run</button><button class="btn sub" id="bSub">Submit</button>
+   <button class="btn" id="bHint">Hint (${s.hints}/${p.hints.length})</button><button class="btn" id="bSol">Show solution</button><button class="btn" id="bReset">Reset code</button>
+   <span class="kbd">Ctrl/Cmd + Enter runs · add Shift to submit</span>
+  </div>
+  <div id="hints">${p.hints.slice(0, s.hints).map(h => `<div class="hint">${esc(h)}</div>`).join('')}</div>
+  <div id="sol"></div>
+ </section>
+ <section class="card out" id="out"><p class="muted">Run your code to see the output here. Submit checks it against the expected answer.</p></section>`;
+ ed = makeEditor($('#ed'), ls.get('code.' + p.id, p.starter), p.lang);
+ if (p.lang === 'python') loadPy().catch(() => {});
+ ed.on(() => ls.set('code.' + p.id, ed.get()));
+ if (s.sol) showSolution(p);
+ $('#bRun').onclick = () => act('run'); $('#bSub').onclick = () => act('submit');
+ $('#bHint').onclick = () => { if (s.hints < p.hints.length) s.hints++; $('#hints').innerHTML = p.hints.slice(0, s.hints).map(h => `<div class="hint">${esc(h)}</div>`).join(''); $('#bHint').textContent = `Hint (${s.hints}/${p.hints.length})`; };
+ $('#bSol').onclick = () => { s.sol = true; showSolution(p); };
+ $('#bReset').onclick = () => { ed.set(p.starter); ls.set('code.' + p.id, p.starter); };
+ if (p.lang === 'sql') $('#tbls').innerHTML = p.preview.map(tb =>
+   `<div class="tbl"><h4>${esc(tb.name)}</h4><p class="muted mono" style="margin:0 0 6px;font-size:12.5px">${tb.schema.map(r => esc(r[0]) + ' ' + esc(r[1])).join(', ')}</p>${gridHtml({cols: tb.cols, rows: tb.rows}, 50)}</div>`).join('');
+ window.scrollTo({top: 0});
+}
+function showSolution(p){ $('#sol').innerHTML = `<h3 style="margin:14px 0 6px;font-size:16px">Reference solution</h3><pre class="mono" style="background:var(--code);padding:12px;border-radius:8px;margin:0">${esc(p.solution)}</pre><p class="muted">Submissions after viewing the solution still count, but are marked as assisted on the Progress tab.</p>`; }
+
+async function reference(p){
+ if (refCache[p.id]) return refCache[p.id];
+ const r = p.lang === 'sql' ? await sqlRun(p, p.solution, p.run_twice ? 2 : 1) : await pyRun(p, p.solution);
+ return refCache[p.id] = r;
+}
+let busy = false;
+async function act(mode){
+ const p = cur; if (!p || p.lang === 'design' || busy) return;
+ busy = true; $('#bRun').disabled = $('#bSub').disabled = true;
+ const out = $('#out'); out.innerHTML = `<p class="muted">${p.lang === 'sql' ? (duck ? 'Running…' : 'Waiting for the SQL engine to load…') : 'Running Python…'}</p>`;
+ const code = ed.get(); const s = getSess(p.id);
+ try {
+  let mine, err = null;
+  try { mine = p.lang === 'sql' ? await sqlRun(p, code, mode === 'submit' && p.run_twice ? 2 : 1) : await pyRun(p, code); }
+  catch (e) { err = e; }
+  if (mode === 'run') {
+   if (err) out.innerHTML = `<h3>Error</h3><pre class="err">${esc(err.message)}</pre>${err.stdout ? `<h3>Printed output</h3><pre class="mono">${esc(err.stdout)}</pre>` : ''}`;
+   else out.innerHTML = (p.lang === 'sql' ? mine.sets.map((st, i) => (p.check ? `<h3>Check ${i + 1}</h3><p class="muted mono">${esc(p.check[i])}</p>` : '<h3>Your result</h3>') + gridHtml(st)).join('')
+      : `<h3>Your return value</h3>${pyValueHtml(mine.value)}${mine.stdout ? `<h3>Printed output</h3><pre class="mono">${esc(mine.stdout)}</pre>` : ''}`);
+   return;
+  }
+  const ref = await reference(p);
+  let ok = false, why = '';
+  if (!err) {
+   if (p.lang === 'sql') {
+    ok = mine.sets.length === ref.sets.length && mine.sets.every((st, i) => {
+     const r = ref.sets[i];
+     if (st.cols.length !== r.cols.length) { why ||= `Expected ${r.cols.length} columns, got ${st.cols.length}.`; return false; }
+     if (st.rows.length !== r.rows.length) { why ||= `Expected ${r.rows.length} rows, got ${st.rows.length}.`; return false; }
+     const a = st.rows.map(x => JSON.stringify(x)), b = r.rows.map(x => JSON.stringify(x));
+     const same = p.ordered ? a.join() === b.join() : [...a].sort().join() === [...b].sort().join();
+     if (!same) why ||= p.ordered && [...a].sort().join() === [...b].sort().join() ? 'Right rows, wrong order.' : 'Some values differ from the expected output.';
+     return same;
+    });
+   } else { ok = canon(mine.value, p.unordered) === canon(ref.value, p.unordered); if (!ok) why = 'Your return value differs from the expected one.'; }
+  } else why = 'Your code raised an error.';
+  s.tries++;
+  const a = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, topics: p.topics, lang: p.lang, difficulty: p.difficulty,
+   correct: ok, tryNo: s.tries, ms: Date.now() - s.start, hints: s.hints, sawSolution: s.sol, ts: Date.now()};
+  saveAttempt(a);
+  const mins = Math.max(1, Math.round(a.ms / 60000));
+  out.innerHTML = `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct' : 'Not yet'}<small>${ok ? `Solved on try ${s.tries} in about ${mins} min${s.hints ? `, with ${s.hints} hint${s.hints > 1 ? 's' : ''}` : ''}.` : esc(why)}</small></div>` +
+   (err ? `<pre class="err">${esc(err.message)}</pre>` : '') +
+   (p.lang === 'sql' ? (!err ? mine.sets.map((st, i) => `<h3>${p.check ? 'Your check ' + (i + 1) : 'Your result'}</h3>${gridHtml(st)}`).join('') : '') + (ok ? '' : ref.sets.map((st, i) => `<h3>${p.check ? 'Expected check ' + (i + 1) : 'Expected result'}</h3>${gridHtml(st)}`).join(''))
+    : (!err ? `<h3>Your return value</h3>${pyValueHtml(mine.value)}` : '') + (ok ? '' : `<h3>Expected</h3>${pyValueHtml(ref.value)}`));
+  if (ok) { delete sess[p.id]; getSess(p.id); }
+ } catch (e) { out.innerHTML = `<pre class="err">${esc(e.message || e)}</pre>`; }
+ finally { busy = false; const r = $('#bRun'), b = $('#bSub'); if (r) r.disabled = false; if (b) b.disabled = false; }
+}
+
+/* ---------- design prompts ---------- */
+function openDesign(p){
+ const draft = ls.get('design.' + p.id, {}), s = getSess(p.id);
+ s.scores ||= {};
+ $('#bench').innerHTML = `
+ <section class="card"><div class="phead"><h2>${esc(p.title)}</h2><span class="tag d-${p.difficulty}">${p.difficulty}</span><span class="tag">Design</span></div>
+  <div class="phead" style="margin-top:8px">${topicTags(p)}</div><div class="prompt">${p.prompt}</div>
+  <div class="bar"><button class="btn" id="bHint">Hint (${s.hints}/${p.hints.length})</button></div><div id="hints"></div></section>
+ <section class="card">${p.sections.map(x => `<div class="sec"><label for="s-${x.key}">${esc(x.label)}</label><textarea id="s-${x.key}" data-k="${x.key}">${esc(draft[x.key] || '')}</textarea><div id="m-${x.key}"></div></div>`).join('')}
+  <div class="bar"><button class="btn pri" id="bModel">Compare with model answer</button><button class="btn sub" id="bScore" hidden>Save my score</button><span class="muted" id="scoreTxt"></span></div></section>
+ <section class="card out" id="out"><p class="muted">Write each section first, then compare. Score each section 0 (missed), 1 (partly) or 2 (covered it) against the rubric.</p></section>`;
+ const hints = () => { $('#hints').innerHTML = p.hints.slice(0, s.hints).map(h => `<div class="hint">${esc(h)}</div>`).join(''); }; hints();
+ $('#bHint').onclick = () => { if (s.hints < p.hints.length) s.hints++; hints(); $('#bHint').textContent = `Hint (${s.hints}/${p.hints.length})`; };
+ document.querySelectorAll('.sec textarea').forEach(t => t.addEventListener('input', () => { draft[t.dataset.k] = t.value; ls.set('design.' + p.id, draft); }));
+ const total = () => { const v = Object.values(s.scores); $('#scoreTxt').textContent = v.length === p.sections.length ? `Score ${v.reduce((a, b) => a + b, 0)}/${p.sections.length * 2}` : `${v.length}/${p.sections.length} sections scored`; };
+ $('#bModel').onclick = () => {
+  for (const x of p.sections) $('#m-' + x.key).innerHTML = `<div class="model"><b>Model answer.</b> ${esc(x.model)}<br><b>Rubric:</b> ${esc(x.rubric)}</div>
+   <div class="rub" data-k="${x.key}"><span class="muted">Your score</span>${[0, 1, 2].map(n => `<button data-n="${n}" class="${s.scores[x.key] === n ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  $('#bScore').hidden = false; total();
+ };
+  $('#bench').onclick = e => { const b = e.target.closest('.rub button'); if (!b) return; const k = b.parentElement.dataset.k; s.scores[k] = +b.dataset.n;
+  b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); total(); };
+ $('#bScore').onclick = () => {
+  const v = Object.values(s.scores); if (v.length < p.sections.length) { $('#out').innerHTML = '<div class="verdict no">Score every section first</div>'; return; }
+  const sc = v.reduce((a, b) => a + b, 0), max = p.sections.length * 2, ok = sc / max >= 0.7; s.tries++;
+  saveAttempt({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: p.id, topics: p.topics, lang: p.lang, difficulty: p.difficulty, correct: ok, tryNo: s.tries,
+   ms: Date.now() - s.start, hints: s.hints, sawSolution: true, score: sc, max, sectionScores: {...s.scores}, ts: Date.now()});
+  const weak = p.sections.filter(x => s.scores[x.key] < 2).map(x => x.label);
+  $('#out').innerHTML = `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Solid answer' : 'Keep working on it'}: ${sc}/${max}<small>${weak.length ? 'Sections to strengthen: ' + esc(weak.join(', ')) + '.' : 'You covered every section.'} 70% or more counts as passed.</small></div>`;
+ };
+ window.scrollTo({top: 0});
+}
+
+/* ---------- progress ---------- */
+function renderProgress(){
+ const rows = Object.keys(TOPIC).map(t => {
+  const ps = P.filter(p => p.topics.includes(t)); const at = attempts.filter(a => a.topics.includes(t));
+  const solved = ps.filter(p => attempts.some(a => a.pid === p.id && a.correct)).length;
+  const firsts = ps.map(p => attempts.find(a => a.pid === p.id)).filter(Boolean);
+  const okT = at.filter(a => a.correct && a.lang !== 'quiz');
+  const qa = at.filter(a => a.lang === 'quiz'), qn = QZ.filter(q => q.topic === t).length;
+  if (!ps.length && !qn) return null;
+  return {t, qn, qa: qa.length, qok: qa.filter(a => a.correct).length, n: ps.length, solved, tried: firsts.length, first: firsts.length ? Math.round(100 * firsts.filter(a => a.correct).length / firsts.length) : null,
+   mins: okT.length ? Math.round(okT.reduce((a, b) => a + b.ms, 0) / okT.length / 60000) : null};
+ }).filter(Boolean);
+ const recent = [...attempts].reverse().slice(0, 15);
+ $('#prog').innerHTML = `<section class="card"><h2 style="font-size:26px">Progress by topic</h2>
+  <div class="bar" style="margin-top:0"><button class="btn" id="expBtn">Copy progress backup</button><button class="btn" id="impBtn">Restore from backup</button><span class="muted" id="expMsg"></span></div>
+  <textarea id="impBox" hidden placeholder="Paste a progress backup here, then press Restore again" style="width:100%;min-height:90px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--code);color:var(--ink);padding:10px;font:13px 'Red Hat Mono',monospace"></textarea>
+  <p class="muted">Progress lives in this browser. Copy a backup now and then, or to move to another device. Each submission is logged with the problem's topics, whether it passed, which try it was and how long it took. Quiz answers count under their topic too. A fuller strengths and weaknesses view is coming next.</p>
+  ${attempts.length ? '' : '<p class="empty">No submissions yet. Solve a problem and your topics will fill in here.</p>'}
+  <div class="grid" style="max-height:none"><table class="stack"><thead><tr><th>Topic</th><th>Problems solved</th><th>Progress</th><th>First-try rate</th><th>Avg time to solve</th><th>Quiz</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><b>${esc(r.t)}</b> ${esc(TOPIC[r.t])}</td><td class="n">${r.n ? r.solved + '/' + r.n : '–'}</td><td>${r.n ? `<div class="meter"><div style="width:${100 * r.solved / r.n}%"></div></div>` : ''}</td><td class="n">${r.first == null ? '–' : r.first + '%'}</td><td class="n">${r.mins == null ? '–' : r.mins + ' min'}</td><td class="n">${r.qn ? (r.qa ? `${Math.round(100 * r.qok / r.qa)}% of ${r.qa}` : `${r.qn} questions`) : '–'}</td></tr>`).join('')}
+  </tbody></table></div></section>
+  <section class="card"><h2 style="font-size:22px">Recent submissions</h2>${recent.length ? `<div class="grid" style="max-height:none"><table class="stack"><thead><tr><th>When</th><th>Problem</th><th>Result</th><th>Try</th><th>Hints</th></tr></thead><tbody>${
+   recent.map(a => `<tr><td>${esc(new Date(a.ts).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}))}</td><td>${esc(byId[a.pid]?.title || (qById[a.pid.replace(/^quiz:/, '')] ? 'Quiz: ' + qById[a.pid.replace(/^quiz:/, '')].q : a.pid))}</td><td>${a.correct ? 'Passed' : 'Failed'}${a.score != null ? ` (${a.score}/${a.max})` : ''}${a.sawSolution && a.lang !== 'design' && a.lang !== 'quiz' ? ', assisted' : ''}</td><td class="n">${a.tryNo}</td><td class="n">${a.hints}</td></tr>`).join('')
+  }</tbody></table></div>` : '<p class="muted">Nothing yet.</p>'}</section>`;
+}
+
+/* ---------- quiz ---------- */
+let qz = null;
+const QGROUPS = [['Concepts', t => t.startsWith('Q-')], ['Spark', t => t.startsWith('SPK-')], ['SQL reading and performance', t => t.startsWith('SQL-')]];
+const qTopics = [...new Set(QZ.map(q => q.topic))];
+function qStats(t){ const a = attempts.filter(x => x.lang === 'quiz' && x.topics[0] === t); return {n: a.length, ok: a.filter(x => x.correct).length}; }
+function shuffle(a){ a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function quizHome(){
+ const sel = new Set(ls.get('quizTopics', qTopics));
+ $('#quiz').innerHTML = `<section class="card"><h2 style="font-size:28px">Knowledge quiz</h2>
+  <p class="muted">${QZ.length} questions on the concepts that come up in design and "tell me about" rounds. Every answer is logged under its topic on the Progress tab.</p>
+  <div class="bar"><button class="btn sub" id="qSmart">Practice my weak spots</button><button class="btn pri" id="qStart">Start with selected topics</button>
+   <label class="muted">Questions <select id="qN" style="min-height:40px;font:inherit;border-radius:8px;padding:0 8px;background:var(--panel);color:var(--ink);border:1px solid var(--line)">${[10, 20, 40].map(n => `<option ${n === ls.get('quizN', 10) ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+  ${QGROUPS.map(([g, f]) => `<div class="grp">${g}</div><div class="qtopics">${qTopics.filter(f).map(t => { const s = qStats(t), n = QZ.filter(q => q.topic === t).length;
+    return `<label class="qt"><input type="checkbox" value="${t}" ${sel.has(t) ? 'checked' : ''}><span>${esc(TOPIC[t])}<small>${n} questions · ${s.n ? Math.round(100 * s.ok / s.n) + '% of ' + s.n + ' answered' : 'not tried yet'}</small></span></label>`; }).join('')}</div>`).join('')}
+  <div class="bar"><button class="chip" id="qAll">Select all</button><button class="chip" id="qNone">Clear</button></div></section>`;
+ const chosen = () => [...document.querySelectorAll('.qt input:checked')].map(i => i.value);
+ document.querySelectorAll('.qt input').forEach(i => i.onchange = () => ls.set('quizTopics', chosen()));
+ $('#qN').onchange = () => ls.set('quizN', +$('#qN').value);
+ $('#qAll').onclick = () => { document.querySelectorAll('.qt input').forEach(i => i.checked = true); ls.set('quizTopics', chosen()); };
+ $('#qNone').onclick = () => { document.querySelectorAll('.qt input').forEach(i => i.checked = false); ls.set('quizTopics', []); };
+ $('#qStart').onclick = () => { const ts = new Set(chosen()); if (!ts.size) return; startQuiz(pickQuestions(QZ.filter(q => ts.has(q.topic)), +$('#qN').value)); };
+ $('#qSmart').onclick = () => startQuiz(pickQuestions(QZ, +$('#qN').value, true));
+}
+function pickQuestions(pool, n, smart){
+ const last = {}; for (const a of attempts) if (a.lang === 'quiz') last[a.pid.slice(5)] = a.correct;
+ const acc = t => { const s = qStats(t); return s.n ? s.ok / s.n : 0.5; };
+ const score = q => (q.id in last ? (last[q.id] ? 2 : 0) : 1) + (smart ? acc(q.topic) * 2 : 0) + Math.random() * 0.9;
+ return [...pool].sort((a, b) => score(a) - score(b)).slice(0, n);
+}
+function startQuiz(qs){ qz = {qs: shuffle(qs).map(q => ({...q, order: shuffle([0, 1, 2, 3])})), i: 0, res: [], t0: Date.now()}; showQ(); }
+function showQ(){
+ const q = qz.qs[qz.i]; qz.t0 = Date.now();
+ $('#quiz').innerHTML = `<section class="card"><div class="phead"><span class="muted">Question ${qz.i + 1} of ${qz.qs.length}</span><span class="tag" style="margin-left:auto">${esc(TOPIC[q.topic])}</span></div>
+  <div class="qbar"><div style="width:${100 * qz.i / qz.qs.length}%"></div></div>
+  <div class="qq">${esc(q.q)}</div>
+  <div id="opts">${q.order.map((o, k) => `<button class="opt" data-o="${o}"><b>${k + 1}</b>${esc(q.opts[o])}</button>`).join('')}</div>
+  <div id="why"></div><div class="bar"><button class="btn" id="qQuit">End quiz</button><span class="kbd">Press 1 to 4 to answer, Enter for next</span></div></section>`;
+ $('#opts').onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) answer(+b.dataset.o); };
+ $('#qQuit').onclick = () => quizEnd();
+}
+function answer(o){
+ const q = qz.qs[qz.i], ok = o === q.ans;
+ document.querySelectorAll('.opt').forEach(b => { b.disabled = true; const v = +b.dataset.o; if (v === q.ans) b.classList.add('right'); else if (v === o) b.classList.add('wrong'); });
+ qz.res.push({q, ok});
+ const prev = attempts.filter(a => a.pid === 'quiz:' + q.id).length;
+ saveAttempt({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pid: 'quiz:' + q.id, topics: [q.topic], lang: 'quiz', difficulty: '',
+  correct: ok, tryNo: prev + 1, ms: Date.now() - qz.t0, hints: 0, sawSolution: false, ts: Date.now()});
+ $('#why').innerHTML = `<div class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct' : 'Not quite'}<small>${esc(q.why)}</small></div>
+  <div class="bar"><button class="btn pri" id="qNext">${qz.i + 1 < qz.qs.length ? 'Next question' : 'See results'}</button></div>`;
+ $('#qNext').onclick = next; $('#qNext').focus();
+}
+function next(){ qz.i++; if (qz.i < qz.qs.length) showQ(); else quizEnd(); }
+function quizEnd(){
+ const r = qz.res, ok = r.filter(x => x.ok).length, missed = r.filter(x => !x.ok).map(x => x.q);
+ const byT = {}; for (const x of r) { const s = byT[x.q.topic] ||= [0, 0]; s[1]++; if (x.ok) s[0]++; }
+ $('#quiz').innerHTML = `<section class="card"><h2 style="font-size:28px">${ok} of ${r.length} correct</h2>
+  <div class="grid" style="max-height:none;margin-top:12px"><table><thead><tr><th>Topic</th><th>Score</th></tr></thead><tbody>${Object.entries(byT).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, s]) => `<tr><td>${esc(TOPIC[t])}</td><td class="n">${s[0]}/${s[1]}</td></tr>`).join('')}</tbody></table></div>
+  ${missed.length ? `<h3 style="margin:18px 0 6px;font-size:18px">Review what you missed</h3>${missed.map(q => `<div class="hint"><b>${esc(q.q)}</b><br>Answer: ${esc(q.opts[q.ans])}<br><span class="muted">${esc(q.why)}</span></div>`).join('')}` : ''}
+  <div class="bar">${missed.length ? '<button class="btn sub" id="qRetry">Retry the ones I missed</button>' : ''}<button class="btn pri" id="qHome">New quiz</button></div></section>`;
+ if (missed.length) $('#qRetry').onclick = () => startQuiz(missed);
+ $('#qHome').onclick = quizHome; qz = null;
+}
+document.addEventListener('keydown', e => {
+ if ($('#quizv').hidden || !qz || e.target.closest('input,select,textarea')) return;
+ const opts = [...document.querySelectorAll('.opt')];
+ if (/^[1-4]$/.test(e.key) && opts.length && !opts[0].disabled) opts[+e.key - 1]?.click();
+ else if (e.key === 'Enter' && $('#qNext')) { e.preventDefault(); $('#qNext').click(); }
+});
+
+/* ---------- routing ---------- */
+function route(){
+ const h = location.hash.slice(1);
+ const prog = h === 'progress', qz = h === 'quiz';
+ $('#practice').hidden = prog || qz; $('#progress').hidden = !prog; $('#quizv').hidden = !qz;
+ $('#tPractice').classList.toggle('on', !prog && !qz); $('#tProgress').classList.toggle('on', prog); $('#tQuiz').classList.toggle('on', qz);
+ if (prog) return renderProgress();
+ if (qz) return quizHome();
+ const id = byId[h] ? h : ls.get('last', P[0].id);
+ ls.set('last', id); if (!cur || cur.id !== id) openProblem(id);
+}
+window.addEventListener('hashchange', route);
+renderStats(); renderList(); route();
+startSql().catch(() => {});
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>
